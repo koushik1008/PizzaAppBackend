@@ -1,0 +1,6 @@
+@Pizza.PaymentAPI_HostAddress = http://localhost:5016
+
+GET {{Pizza.PaymentAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
