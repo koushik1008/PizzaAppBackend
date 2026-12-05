@@ -62,6 +62,38 @@ public sealed class CartRepository(PizzaDbContext context)
 
     public Task<Cart?> GetByIdWithCustomerAsync(int id) =>
         Entities.Include(cart => cart.Customer).SingleOrDefaultAsync(cart => cart.CartId == id);
+
+    public Task<CartItem?> GetItemWithCartAsync(int id) =>
+        context.CartItems
+            .Include(item => item.Cart)
+                .ThenInclude(cart => cart.Customer)
+            .SingleOrDefaultAsync(item => item.CartItemId == id);
+
+    public async Task<CartItem> AddItemAsync(CartItem item)
+    {
+        await context.CartItems.AddAsync(item);
+        await context.SaveChangesAsync();
+        return item;
+    }
+
+    public async Task UpdateItemAsync(CartItem item)
+    {
+        context.CartItems.Update(item);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<bool> DeleteItemAsync(int id)
+    {
+        var item = await context.CartItems.FindAsync(id);
+        if (item is null)
+        {
+            return false;
+        }
+
+        context.CartItems.Remove(item);
+        await context.SaveChangesAsync();
+        return true;
+    }
 }
 
 public sealed class AddressRepository(PizzaDbContext context)

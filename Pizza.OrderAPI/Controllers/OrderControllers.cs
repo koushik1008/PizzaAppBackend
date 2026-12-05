@@ -413,6 +413,96 @@ public sealed class CartController(
         return CreatedAtAction(nameof(GetById), new { id = cart.CartId }, cart);
     }
 
+    [HttpPost("{cartId:int}/items")]
+    public async Task<ActionResult<CartItem>> AddItem(int cartId, AddCartItemRequest request)
+    {
+        if (request.Quantity <= 0)
+        {
+            return BadRequest("Quantity must be greater than zero.");
+        }
+
+        var cart = await service.GetByIdWithCustomerAsync(cartId);
+        if (cart is null)
+        {
+            return NotFound("Cart was not found.");
+        }
+
+        if (!IsEmployeeOrAdmin() && cart.Customer.UserId != CurrentUserId())
+        {
+            return Forbid();
+        }
+
+        if (!string.Equals(cart.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Items can only be added to an active cart.");
+        }
+
+        var item = await service.AddItemAsync(new CartItem
+        {
+            CartId = cartId,
+            PizzaId = request.PizzaId,
+            SizeId = request.SizeId,
+            CrustId = request.CrustId,
+            Quantity = request.Quantity,
+            Instructions = request.Instructions
+        });
+
+        return Created($"/api/Cart/{cartId}", item);
+    }
+
+    [HttpPut("{cartId:int}/items/{itemId:int}")]
+    public async Task<IActionResult> UpdateItem(int cartId, int itemId, UpdateCartItemRequest request)
+    {
+        if (request.Quantity <= 0)
+        {
+            return BadRequest("Quantity must be greater than zero.");
+        }
+
+        var item = await service.GetItemWithCartAsync(itemId);
+        if (item is null || item.CartId != cartId)
+        {
+            return NotFound("Cart item was not found.");
+        }
+
+        if (!IsEmployeeOrAdmin() && item.Cart.Customer.UserId != CurrentUserId())
+        {
+            return Forbid();
+        }
+
+        if (!string.Equals(item.Cart.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Items can only be changed in an active cart.");
+        }
+
+        item.Quantity = request.Quantity;
+        item.Instructions = request.Instructions;
+        await service.UpdateItemAsync(item);
+        return NoContent();
+    }
+
+    [HttpDelete("{cartId:int}/items/{itemId:int}")]
+    public async Task<IActionResult> DeleteItem(int cartId, int itemId)
+    {
+        var item = await service.GetItemWithCartAsync(itemId);
+        if (item is null || item.CartId != cartId)
+        {
+            return NotFound("Cart item was not found.");
+        }
+
+        if (!IsEmployeeOrAdmin() && item.Cart.Customer.UserId != CurrentUserId())
+        {
+            return Forbid();
+        }
+
+        if (!string.Equals(item.Cart.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Items can only be removed from an active cart.");
+        }
+
+        await service.DeleteItemAsync(itemId);
+        return NoContent();
+    }
+
     [HttpPut("{id:int}")]
     // PUT https://localhost:<order-port>/api/Cart/{id}
     // Authorization: Bearer <access-token>
@@ -481,3 +571,14 @@ public sealed class CartController(
     private async Task<bool> OwnsCustomer(int customerId) =>
         (await customerService.GetByIdAsync(customerId)) is { UserId: var userId } && userId == CurrentUserId();
 }
+
+public sealed record AddCartItemRequest(
+    [property: Range(1, int.MaxValue)] int PizzaId,
+    [property: Range(1, int.MaxValue)] int SizeId,
+    [property: Range(1, int.MaxValue)] int CrustId,
+    [property: Range(1, int.MaxValue)] int Quantity,
+    [property: StringLength(500)] string? Instructions);
+
+public sealed record UpdateCartItemRequest(
+    [property: Range(1, int.MaxValue)] int Quantity,
+    [property: StringLength(500)] string? Instructions);

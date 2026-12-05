@@ -18,6 +18,10 @@ public interface ICartRepository : IRepository<Cart>
     Task<IReadOnlyList<Cart>> GetByCustomerUserIdAsync(int userId);
     Task<Cart?> GetActiveByCustomerUserIdAsync(int userId);
     Task<Cart?> GetByIdWithCustomerAsync(int id);
+    Task<CartItem?> GetItemWithCartAsync(int id);
+    Task<CartItem> AddItemAsync(CartItem item);
+    Task UpdateItemAsync(CartItem item);
+    Task<bool> DeleteItemAsync(int id);
 }
 public interface IAddressRepository : IRepository<Address> { }
 public interface ICrustRepository : IRepository<Crust> { }

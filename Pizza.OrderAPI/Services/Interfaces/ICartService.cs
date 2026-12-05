@@ -11,4 +11,8 @@ public interface ICartService
     Task<Cart> AddAsync(Cart cart);
     Task UpdateAsync(Cart cart);
     Task<bool> DeleteAsync(int id);
+    Task<CartItem?> GetItemWithCartAsync(int id);
+    Task<CartItem> AddItemAsync(CartItem item);
+    Task UpdateItemAsync(CartItem item);
+    Task<bool> DeleteItemAsync(int id);
 }

@@ -35,4 +35,12 @@ public sealed class CartService(ICartRepository repository) : ICartService
     public Task UpdateAsync(Cart cart) => repository.UpdateAsync(cart);
 
     public Task<bool> DeleteAsync(int id) => repository.DeleteAsync(id);
+
+    public Task<CartItem?> GetItemWithCartAsync(int id) => repository.GetItemWithCartAsync(id);
+
+    public Task<CartItem> AddItemAsync(CartItem item) => repository.AddItemAsync(item);
+
+    public Task UpdateItemAsync(CartItem item) => repository.UpdateItemAsync(item);
+
+    public Task<bool> DeleteItemAsync(int id) => repository.DeleteItemAsync(id);
 }
